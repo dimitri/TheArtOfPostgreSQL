@@ -1,0 +1,47 @@
+// Template for Regress.fragment(): the book's fragment replaces the marker
+// below, unmodified. This class declares what the fragment takes for granted.
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
+import java.sql.*;
+
+public class FragmentWrapper {
+
+    public static void main(String[] args) throws Exception {
+        Connection con = null;
+        Statement st = null;
+        ResultSet rs = null;
+        String url = System.getenv("JDBC_URL");
+        String user = System.getenv("JDBC_USER");
+        String password = System.getenv("JDBC_PASSWORD");
+
+//@FRAGMENT@
+    }
+
+    // The fragments' catch blocks only say "// logger code". So that errors
+    // still show in the test output, this class shadows java.sql.DriverManager
+    // and prints every SQLException on its way to the fragment.
+    static class DriverManager {
+        static Connection getConnection(String url, String user, String password)
+                throws SQLException {
+            return reporting(Connection.class,
+                             java.sql.DriverManager.getConnection(url, user, password));
+        }
+    }
+
+    static <T> T reporting(Class<T> type, T target) {
+        return type.cast(Proxy.newProxyInstance(
+            FragmentWrapper.class.getClassLoader(), new Class<?>[] {type},
+            (proxy, method, args) -> {
+                try {
+                    Object result = method.invoke(target, args);
+                    return result instanceof Statement s
+                        ? reporting(Statement.class, s) : result;
+                } catch (InvocationTargetException e) {
+                    if (e.getCause() instanceof SQLException ex) {
+                        System.out.println("SQLException: " + ex.getMessage());
+                    }
+                    throw e.getCause();
+                }
+            }));
+    }
+}

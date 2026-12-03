@@ -103,6 +103,10 @@ COPY --from=commitlog-data --chown=taop:taop /data/ /data/
 # works without referencing the live workspace checkout.
 COPY --chown=taop:taop apps/cdstore/Chinook_PostgreSql.sql /data/Chinook_PostgreSql.sql
 
+# Python dependencies of the cdstore app and the tests/python suite.
+COPY apps/cdstore/src/requirements-test.txt apps/cdstore/src/requirements.txt /tmp/py/
+RUN pip3 install --no-cache-dir --break-system-packages -r /tmp/py/requirements-test.txt
+
 # Go toolchain + regresql.
 # Copy from the official golang image rather than apt-get install golang-go
 # (debian bookworm ships Go 1.19; regresql requires a more recent version).

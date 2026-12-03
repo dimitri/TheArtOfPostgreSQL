@@ -49,4 +49,26 @@ $ ./cdstore.py genres
 
 ~~~ shell
 $ pip3 install -r requirements.txt
+$ export PGCONNSTRING="host=localhost port=5433 user=taop password=taop dbname=taop options=-csearch_path=chinook,public"
+~~~
+
+## run with Docker
+
+No local Python needed, from the repository root:
+
+~~~ shell
+$ docker compose -f docker-compose.yml -f docker/docker-compose.tools.yml \
+    run --rm python ./cdstore.py genres
+~~~
+
+## tests
+
+Regression tests compare each example's output with committed
+`tests/python/expected/*.out` files, the way `regresql` does (`--update`
+rewrites them; review the diff). The Java examples have the same kind of
+tests in `tests/java`, run through the `java` service.
+
+~~~ shell
+$ make test-python
+$ make test-java
 ~~~

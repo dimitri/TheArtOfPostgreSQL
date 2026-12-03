@@ -108,3 +108,44 @@ services:
     stdin_open: true
     tty: true
     command: ["psql"]
+
+  # Runs the book's Python examples (cdstore.py, albums.py, ...) with their
+  # dependencies installed, so readers need no local Python setup:
+  #   docker compose -f docker-compose.yml -f docker/docker-compose.tools.yml run --rm python ./cdstore.py genres
+  #   docker compose -f docker-compose.yml -f docker/docker-compose.tools.yml run --rm python ./albums.py "Guns N' Roses"
+  # Regression tests (expected-output files, see tests/python/conftest.py):
+  #   make test-python    (make test-java, make update-tests)
+  # The scripts read PGCONNSTRING from the environment (their hardcoded
+  # defaults target a local `appdev` database).
+  python:
+    build:
+      context: .
+      dockerfile: docker/python.Dockerfile
+    environment:
+      PGCONNSTRING: "host=postgres user=taop password=taop dbname=taop application_name=cdstore options=-csearch_path=chinook,public"
+    volumes:
+      - .:/usr/src/taop:ro
+      - ./tests:/usr/src/taop/tests   # writable, for `pytest --update`
+    depends_on:
+      postgres:
+        condition: service_healthy
+    init: true
+
+  # Compiles and runs the book's Java/JDBC examples (pgjdbc included):
+  #   make test-java
+  #   ... run --rm java sh -c 'javac -d /tmp data/f1db/Select.java && java -cp /tmp:$CLASSPATH Select'
+  java:
+    build:
+      context: .
+      dockerfile: docker/java.Dockerfile
+    environment:
+      JDBC_URL: "jdbc:postgresql://postgres:5432/taop?currentSchema=f1db"
+      JDBC_USER: taop
+      JDBC_PASSWORD: taop
+    volumes:
+      - .:/usr/src/taop:ro
+      - ./tests:/usr/src/taop/tests   # writable, for `Regress.java --update`
+    depends_on:
+      postgres:
+        condition: service_healthy
+    init: true
