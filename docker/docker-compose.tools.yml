@@ -132,7 +132,7 @@ services:
     init: true
 
   # Compiles and runs the book's Java/JDBC examples (pgjdbc included):
-  #   ... run --rm java tests/java/run.sh
+  #   make test-java
   #   ... run --rm java sh -c 'javac -d /tmp data/f1db/Select.java && java -cp /tmp:$CLASSPATH Select'
   java:
     build:
@@ -144,7 +144,7 @@ services:
       JDBC_PASSWORD: taop
     volumes:
       - .:/usr/src/taop:ro
-      - ./tests:/usr/src/taop/tests   # writable, for `UPDATE=1 tests/java/run.sh`
+      - ./tests:/usr/src/taop/tests   # writable, for `Regress.java --update`
     depends_on:
       postgres:
         condition: service_healthy

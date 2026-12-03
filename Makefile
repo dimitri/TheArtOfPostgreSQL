@@ -31,11 +31,11 @@ test-python:
 	$(TOOLS) run --rm -w /usr/src/taop python pytest -p no:cacheprovider tests/python
 
 test-java:
-	$(TOOLS) run --rm java tests/java/run.sh
+	$(TOOLS) run --rm java java tests/java/Regress.java
 
 update-tests:
 	$(TOOLS) run --rm -w /usr/src/taop python pytest -p no:cacheprovider tests/python --update
-	$(TOOLS) run --rm -e UPDATE=1 java tests/java/run.sh
+	$(TOOLS) run --rm java java tests/java/Regress.java --update
 
 # make python ARGS='./albums.py "Guns N'"'"' Roses"'
 python:
