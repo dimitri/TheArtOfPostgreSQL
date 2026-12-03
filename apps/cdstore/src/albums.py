@@ -1,8 +1,7 @@
 #! /usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-import psycopg2
-import psycopg2.extras
+import psycopg
 import os
 import sys
 from datetime import timedelta
@@ -32,7 +31,7 @@ class Model(object):
     def fetchone(cls, pgconn, **kwargs):
         if cls.tablename and kwargs:
             sql, params = cls.buildsql(pgconn, **kwargs)
-            curs = pgconn.cursor(cursor_factory=psycopg2.extras.DictCursor)
+            curs = pgconn.cursor()
             curs.execute(sql, params)
             result = curs.fetchone()
             if result is not None:
@@ -42,7 +41,7 @@ class Model(object):
     def fetchall(cls, pgconn, **kwargs):
         if cls.tablename and kwargs:
             sql, params = cls.buildsql(pgconn, **kwargs)
-            curs = pgconn.cursor(cursor_factory=psycopg2.extras.DictCursor)
+            curs = pgconn.cursor()
             curs.execute(sql, params)
             resultset = curs.fetchall()
             if resultset:
@@ -82,7 +81,7 @@ class Track(Model):
 
 if __name__ == '__main__':
     if len(sys.argv) > 1:
-        pgconn = psycopg2.connect(PGCONNSTRING)
+        pgconn = psycopg.connect(PGCONNSTRING)
         artist = Artist.fetchone(pgconn, name=sys.argv[1])
 
         for album in Album.fetchall(pgconn, artist_id=artist.id):

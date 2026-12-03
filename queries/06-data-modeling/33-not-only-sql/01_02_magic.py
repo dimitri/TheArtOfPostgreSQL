@@ -1,13 +1,13 @@
 #! /usr/bin/env python3
 
 import os
-import psycopg2
+import psycopg
 
 PGCONNSTRING = os.environ.get(
     "PGCONNSTRING", "user=appdev dbname=appdev")
 
 if __name__ == '__main__':
-    pgconn = psycopg2.connect(PGCONNSTRING)
+    pgconn = psycopg.connect(PGCONNSTRING)
     curs = pgconn.cursor()
 
     allset = open('MagicAllSets.json').read()
