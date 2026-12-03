@@ -4,9 +4,11 @@
 import anosql
 import psycopg2
 import argparse
+import os
 import sys
 
-PGCONNSTRING = "user=cdstore dbname=appdev application_name=cdstore"
+PGCONNSTRING = os.environ.get(
+    "PGCONNSTRING", "user=cdstore dbname=appdev application_name=cdstore")
 
 class chinook(object):
     """Our database model and queries"""

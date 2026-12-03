@@ -3,11 +3,13 @@
 
 import psycopg2
 import psycopg2.extras
+import os
 import sys
 from datetime import timedelta
 
 DEBUGSQL = False
-PGCONNSTRING = "user=cdstore dbname=appdev application_name=cdstore"
+PGCONNSTRING = os.environ.get(
+    "PGCONNSTRING", "user=cdstore dbname=appdev application_name=cdstore")
 
 
 class Model(object):
@@ -20,19 +22,18 @@ class Model(object):
             cols = ", ".join(['"%s"' % c for c in cls.columns])
             qtab = '"%s"' % cls.tablename
             sql = "select %s from %s where " % (cols, qtab)
-            for key in kwargs.keys():
-                sql += "\"%s\" = '%s'" % (key, kwargs[key])
+            sql += " and ".join('"%s" = %%s' % key for key in kwargs)
             if DEBUGSQL:
-                print(sql)
-            return sql
+                print(sql, tuple(kwargs.values()))
+            return sql, tuple(kwargs.values())
 
 
     @classmethod
     def fetchone(cls, pgconn, **kwargs):
         if cls.tablename and kwargs:
-            sql = cls.buildsql(pgconn, **kwargs)
+            sql, params = cls.buildsql(pgconn, **kwargs)
             curs = pgconn.cursor(cursor_factory=psycopg2.extras.DictCursor)
-            curs.execute(sql)
+            curs.execute(sql, params)
             result = curs.fetchone()
             if result is not None:
                 return cls(*result)
@@ -40,9 +41,9 @@ class Model(object):
     @classmethod
     def fetchall(cls, pgconn, **kwargs):
         if cls.tablename and kwargs:
-            sql = cls.buildsql(pgconn, **kwargs)
+            sql, params = cls.buildsql(pgconn, **kwargs)
             curs = pgconn.cursor(cursor_factory=psycopg2.extras.DictCursor)
-            curs.execute(sql)
+            curs.execute(sql, params)
             resultset = curs.fetchall()
             if resultset:
                 return [cls(*result) for result in resultset]
@@ -50,7 +51,7 @@ class Model(object):
 
 class Artist(Model):
     tablename = "artist"
-    columns = ["artistid", "name"]
+    columns = ["artist_id", "name"]
 
     def __init__(self, id, name):
         self.id = id
@@ -59,7 +60,7 @@ class Artist(Model):
 
 class Album(Model):
     tablename = "album"
-    columns = ["albumid", "title"]
+    columns = ["album_id", "title"]
 
     def __init__(self, id, title):
         self.id = id
@@ -69,7 +70,7 @@ class Album(Model):
 
 class Track(Model):
     tablename = "track"
-    columns = ["trackid", "name", "milliseconds", "bytes", "unitprice"]
+    columns = ["track_id", "name", "milliseconds", "bytes", "unit_price"]
 
     def __init__(self, id, name, milliseconds, bytes, unitprice):
         self.id = id
@@ -84,9 +85,9 @@ if __name__ == '__main__':
         pgconn = psycopg2.connect(PGCONNSTRING)
         artist = Artist.fetchone(pgconn, name=sys.argv[1])
 
-        for album in Album.fetchall(pgconn, artistid=artist.id):
+        for album in Album.fetchall(pgconn, artist_id=artist.id):
             ms = 0
-            for track in Track.fetchall(pgconn, albumid=album.id):
+            for track in Track.fetchall(pgconn, album_id=album.id):
                 ms += track.duration
 
             duration = timedelta(milliseconds=ms)

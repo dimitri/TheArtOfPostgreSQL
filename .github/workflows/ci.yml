@@ -198,6 +198,13 @@ jobs:
         working-directory: apps/cdstore
         run: regresql test
 
+      # The book's Python examples, via the same `python` service readers use.
+      - name: Smoke-test Python examples
+        run: |
+          py="docker compose -f docker-compose.yml -f docker/docker-compose.tools.yml run --rm python"
+          $py ./cdstore.py genres
+          $py ./albums.py "Guns N' Roses"
+
       # A few book queries have output that is genuinely tied to the server's
       # major version -- 05-data-types/23-pg-data-types-101/01.sql lists the
       # pg_catalog types, and every major adds some (PG 19 adds oid8).  regresql

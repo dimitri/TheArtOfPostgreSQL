@@ -1,11 +1,13 @@
 #! /usr/bin/env python3
 
 import sys
+import os
 import psycopg2
 import psycopg2.extras
 from calendar import Calendar
 
-CONNSTRING = "dbname=yesql application_name=factbook"
+CONNSTRING = os.environ.get(
+    "PGCONNSTRING", "dbname=yesql application_name=factbook")
 
 
 def fetch_month_data(year, month):

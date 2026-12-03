@@ -108,3 +108,23 @@ services:
     stdin_open: true
     tty: true
     command: ["psql"]
+
+  # Runs the book's Python examples (cdstore.py, albums.py, ...) with their
+  # dependencies installed, so readers need no local Python setup:
+  #   docker compose -f docker-compose.yml -f docker/docker-compose.tools.yml run --rm python ./cdstore.py genres
+  #   docker compose -f docker-compose.yml -f docker/docker-compose.tools.yml run --rm python ./albums.py "Guns N' Roses"
+  # The scripts read PGCONNSTRING from the environment (their hardcoded
+  # defaults target a local `appdev` database).
+  python:
+    build:
+      context: .
+      dockerfile: docker/python.Dockerfile
+    environment:
+      PGCONNSTRING: "host=postgres user=taop password=taop dbname=taop application_name=cdstore options=-csearch_path=chinook,public"
+    volumes:
+      - ./apps/cdstore:/usr/src/taop/cdstore:ro
+      - ./queries:/usr/src/taop/queries:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    init: true

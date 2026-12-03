@@ -49,4 +49,14 @@ $ ./cdstore.py genres
 
 ~~~ shell
 $ pip3 install -r requirements.txt
+$ export PGCONNSTRING="host=localhost port=5433 user=taop password=taop dbname=taop options=-csearch_path=chinook"
+~~~
+
+## run with Docker
+
+No local Python needed, from the repository root:
+
+~~~ shell
+$ docker compose -f docker-compose.yml -f docker/docker-compose.tools.yml \
+    run --rm python ./cdstore.py genres
 ~~~
