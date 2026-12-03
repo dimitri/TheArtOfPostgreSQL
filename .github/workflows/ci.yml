@@ -65,12 +65,12 @@ jobs:
         # give each leg its own isolated VM) -- a shared host port would
         # collide across legs, so each gets its own.
         include:
-          - { pg: "14",      pg_major: "14", port: "5433" }
-          - { pg: "15",      pg_major: "15", port: "5434" }
-          - { pg: "16",      pg_major: "16", port: "5435" }
-          - { pg: "17",      pg_major: "17", port: "5436" }
-          - { pg: "18",      pg_major: "18", port: "5437" }
-          - { pg: "19beta3", pg_major: "19", port: "5438" }
+          - { pg: "14",      pg_major: "14", port: "25433" }
+          - { pg: "15",      pg_major: "15", port: "25434" }
+          - { pg: "16",      pg_major: "16", port: "25435" }
+          - { pg: "17",      pg_major: "17", port: "25436" }
+          - { pg: "18",      pg_major: "18", port: "25437" }
+          - { pg: "19beta3", pg_major: "19", port: "25438" }
       fail-fast: false
       # All 6 legs share one Docker data-root on one persistent box (see
       # runs-on's own comment) -- each leg independently builds a Postgres
@@ -127,7 +127,28 @@ jobs:
           docker image prune -af --filter "until=48h" || true
           docker builder prune -f --filter "unused-for=48h" || true
 
+      # All legs share one docker daemon, so each must use only its own buildx
+      # builder: with a shared "current builder", one leg's post-job cleanup
+      # removed the builder other legs were still building with. BUILDX_BUILDER
+      # also covers the builds `docker compose` starts (make test-*).
+      - name: Isolate buildx state
+        run: echo "BUILDX_CONFIG=${RUNNER_TEMP}/buildx" >> "$GITHUB_ENV"
+
+      # Legs starting together can race while pulling the BuildKit image
+      # ("lease does not exist"); pull it here, with retries.
+      - name: Pull BuildKit image
+        run: |
+          for i in 1 2 3 4 5; do
+            docker pull moby/buildkit:buildx-stable-1 && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
+
       - uses: docker/setup-buildx-action@v4
+        id: buildx
+
+      - name: Use this job's builder
+        run: echo "BUILDX_BUILDER=${{ steps.buildx.outputs.name }}" >> "$GITHUB_ENV"
 
       # The taop binary is PG-version-agnostic; all matrix legs share one cache.
       # The first leg to run writes the cache; the others read it.
@@ -157,10 +178,12 @@ jobs:
 
       # regress.yaml files hardcode localhost:5433 for local dev's default
       # port -- point them at this leg's own POSTGRES_HOST_PORT instead so
-      # concurrent legs don't all try to query the same (wrong) port.
+      # concurrent legs don't all try to query the same (wrong) port. Use
+      # 127.0.0.1, the only address the container is published on: "localhost"
+      # may try ::1 first and reach some other server.
       - name: Point regresql configs at this leg's postgres port
         run: |
-          sed -i "s/localhost:5433/localhost:${POSTGRES_HOST_PORT}/" \
+          sed -i "s/localhost:5433/127.0.0.1:${POSTGRES_HOST_PORT}/" \
             queries/regresql/regress.yaml apps/cdstore/regresql/regress.yaml
 
       # load-data iterates *commands* and chinook is not in *commands-to-skip*,
