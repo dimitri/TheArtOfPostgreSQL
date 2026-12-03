@@ -69,8 +69,6 @@ rewrites them; review the diff). The Java examples have the same kind of
 tests in `tests/java`, run through the `java` service.
 
 ~~~ shell
-$ docker compose -f docker-compose.yml -f docker/docker-compose.tools.yml \
-    run --rm -w /usr/src/taop python pytest -p no:cacheprovider tests/python
-$ docker compose -f docker-compose.yml -f docker/docker-compose.tools.yml \
-    run --rm java tests/java/run.sh
+$ make test-python
+$ make test-java
 ~~~

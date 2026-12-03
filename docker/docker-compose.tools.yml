@@ -114,7 +114,7 @@ services:
   #   docker compose -f docker-compose.yml -f docker/docker-compose.tools.yml run --rm python ./cdstore.py genres
   #   docker compose -f docker-compose.yml -f docker/docker-compose.tools.yml run --rm python ./albums.py "Guns N' Roses"
   # Regression tests (expected-output files, see tests/python/conftest.py):
-  #   ... run --rm -w /usr/src/taop python pytest -p no:cacheprovider tests/python
+  #   make test-python    (make test-java, make update-tests)
   # The scripts read PGCONNSTRING from the environment (their hardcoded
   # defaults target a local `appdev` database).
   python:

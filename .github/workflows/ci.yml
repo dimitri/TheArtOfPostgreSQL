@@ -202,14 +202,10 @@ jobs:
       # `python` and `java` services readers use: expected-output files under
       # tests/python and tests/java, compared like regresql does.
       - name: Run Python example tests
-        run: |
-          docker compose -f docker-compose.yml -f docker/docker-compose.tools.yml \
-            run --rm -w /usr/src/taop python pytest -p no:cacheprovider tests/python
+        run: make test-python
 
       - name: Run Java example tests
-        run: |
-          docker compose -f docker-compose.yml -f docker/docker-compose.tools.yml \
-            run --rm java tests/java/run.sh
+        run: make test-java
 
       # A few book queries have output that is genuinely tied to the server's
       # major version -- 05-data-types/23-pg-data-types-101/01.sql lists the
