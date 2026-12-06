@@ -2,16 +2,24 @@
 # -*- coding: utf-8 -*-
 
 import anosql
-import psycopg2
+import psycopg
+from anosql.adapters.psycopg2 import PsycoPG2Adapter
 import argparse
+import os
 import sys
 
-PGCONNSTRING = "user=cdstore dbname=appdev application_name=cdstore"
+# anosql 1.x ships adapters for psycopg2 and sqlite3 only. Its psycopg2 adapter
+# just uses conn.cursor() and %(name)s placeholders, which psycopg 3 supports
+# unchanged, so register it under a new driver name.
+anosql.core.register_driver_adapter("psycopg", PsycoPG2Adapter)
+
+PGCONNSTRING = os.environ.get(
+    "PGCONNSTRING", "user=cdstore dbname=appdev application_name=cdstore")
 
 class chinook(object):
     """Our database model and queries"""
     def __init__(self):
-        self.pgconn = psycopg2.connect(PGCONNSTRING)
+        self.pgconn = psycopg.connect(PGCONNSTRING)
         self.queries = None
 
         for sql in ['sql/genre-tracks.sql',
@@ -19,7 +27,7 @@ class chinook(object):
                     'sql/artist.sql',
                     'sql/album-by-artist.sql',
                     'sql/album-tracks.sql']:
-            queries = anosql.load_queries('postgres', sql)
+            queries = anosql.from_path(sql, 'psycopg')
             if self.queries:
                 for qname in queries.available_queries:
                     self.queries.add_query(qname, getattr(queries, qname))

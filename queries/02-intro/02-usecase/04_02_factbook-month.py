@@ -1,11 +1,12 @@
 #! /usr/bin/env python3
 
 import sys
-import psycopg2
-import psycopg2.extras
+import os
+import psycopg
 from calendar import Calendar
 
-CONNSTRING = "dbname=yesql application_name=factbook"
+CONNSTRING = os.environ.get(
+    "PGCONNSTRING", "dbname=yesql application_name=factbook")
 
 
 def fetch_month_data(year, month):
@@ -14,11 +15,11 @@ def fetch_month_data(year, month):
     sql = """
   select date, shares, trades, dollars
     from factbook
-   where date >= date %s
-     and date  < date %s + interval '1 month'
+   where date >= %s::date
+     and date  < %s::date + interval '1 month'
 order by date;
 """
-    pgconn = psycopg2.connect(CONNSTRING)
+    pgconn = psycopg.connect(CONNSTRING)
     curs = pgconn.cursor()
     curs.execute(sql, (date, date))
 

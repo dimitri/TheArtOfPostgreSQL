@@ -14,9 +14,10 @@ public class SelectExtra {
         Statement st = null;
         ResultSet rs = null;
     
-        String url = "jdbc:postgresql://localhost/f1db";
-        String user = "dim";
-        String password = "none";
+        String url = System.getenv().getOrDefault(
+            "JDBC_URL", "jdbc:postgresql://localhost/f1db");
+        String user = System.getenv().getOrDefault("JDBC_USER", "dim");
+        String password = System.getenv().getOrDefault("JDBC_PASSWORD", "none");
 
         try {
             con = DriverManager.getConnection(url, user, password);
