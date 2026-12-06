@@ -135,20 +135,22 @@ jobs:
         run: echo "BUILDX_CONFIG=${RUNNER_TEMP}/buildx" >> "$GITHUB_ENV"
 
       # Legs starting together can race while pulling the BuildKit image
-      # ("lease does not exist"); pull it here, with retries.
-      - name: Pull BuildKit image
+      # ("lease does not exist"), and docker/setup-buildx-action pulls it
+      # itself with no retry. So pull it here, with retries, and create the
+      # builder by hand from the local image: nothing is pulled after this.
+      - name: Create this job's buildx builder
         run: |
           for i in 1 2 3 4 5; do
-            docker pull moby/buildkit:buildx-stable-1 && exit 0
+            docker pull moby/buildkit:buildx-stable-1 && break
+            [ "$i" = 5 ] && exit 1
             sleep $((i * 5))
           done
-          exit 1
-
-      - uses: docker/setup-buildx-action@v4
-        id: buildx
-
-      - name: Use this job's builder
-        run: echo "BUILDX_BUILDER=${{ steps.buildx.outputs.name }}" >> "$GITHUB_ENV"
+          name="taop-${{ matrix.pg }}-${{ github.run_id }}-${{ github.run_attempt }}"
+          docker buildx create --name "$name" --driver docker-container \
+            --driver-opt image=moby/buildkit:buildx-stable-1 --use
+          docker buildx inspect --bootstrap
+          # BUILDX_BUILDER also covers the builds `docker compose` starts
+          echo "BUILDX_BUILDER=$name" >> "$GITHUB_ENV"
 
       # The taop binary is PG-version-agnostic; all matrix legs share one cache.
       # The first leg to run writes the cache; the others read it.
@@ -250,4 +252,6 @@ jobs:
 
       - name: Tear down
         if: always()
-        run: docker compose down -v
+        run: |
+          docker compose down -v
+          docker buildx rm "$BUILDX_BUILDER" || true
