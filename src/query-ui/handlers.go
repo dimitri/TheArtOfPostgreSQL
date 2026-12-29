@@ -138,13 +138,32 @@ type QueryExecuteRequest struct {
 	ReadWrite bool   `json:"read_write"`
 }
 
+// QueryResult is what running a query answers. Each row is its values in
+// the order of Columns, not an object keyed by column name: a query can
+// return two columns of the same name (two array_agg() with no alias, a
+// join's two id columns), and an object keeps only the last of them.
 type QueryResult struct {
-	Columns    []string                 `json:"columns"`
-	Rows       []map[string]interface{} `json:"rows"`
-	RowCount   int                      `json:"row_count"`
-	CommandTag string                   `json:"command_tag,omitempty"`
-	TimingMS   float64                  `json:"timing_ms"`
-	Error      string                   `json:"error,omitempty"`
+	Columns    []string        `json:"columns"`
+	Rows       [][]interface{} `json:"rows"`
+	RowCount   int             `json:"row_count"`
+	CommandTag string          `json:"command_tag,omitempty"`
+	TimingMS   float64         `json:"timing_ms"`
+	Error      string          `json:"error,omitempty"`
+}
+
+// readRows reads a result set. The caller still has rows.Err() to check.
+func readRows(rows pgx.Rows) (columns []string, values [][]interface{}) {
+	for _, fd := range rows.FieldDescriptions() {
+		columns = append(columns, string(fd.Name))
+	}
+	for rows.Next() {
+		row, err := rows.Values()
+		if err != nil {
+			break
+		}
+		values = append(values, row)
+	}
+	return columns, values
 }
 
 // accessMode picks the transaction's access mode from the request's
@@ -230,28 +249,7 @@ func (s *Server) handleQueryExecute(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
-	// Get column descriptions
-	var columnNames []string
-	for _, fd := range rows.FieldDescriptions() {
-		columnNames = append(columnNames, string(fd.Name))
-	}
-
-	// Fetch all rows
-	var resultRows []map[string]interface{}
-	for rows.Next() {
-		values, err := rows.Values()
-		if err != nil {
-			break
-		}
-
-		rowMap := make(map[string]interface{})
-		for i, col := range columnNames {
-			if i < len(values) {
-				rowMap[col] = values[i]
-			}
-		}
-		resultRows = append(resultRows, rowMap)
-	}
+	columnNames, resultRows := readRows(rows)
 
 	// rows.Next() returns false both at natural end-of-data AND on error (e.g.
 	// "cannot execute DROP TABLE in a read-only transaction" surfaces here,

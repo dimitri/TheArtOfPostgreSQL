@@ -1834,8 +1834,9 @@
 
         result.rows.forEach(row => {
           html += '<tr>';
-          result.columns.forEach(col => {
-            html += renderCell(row[col]);
+          // By position: two columns can have the same name.
+          result.columns.forEach((_, i) => {
+            html += renderCell(row[i]);
           });
           html += '</tr>';
         });
@@ -2270,8 +2271,8 @@
       let csv = lastResult.columns.map(c => `"${c}"`).join(',') + '\n';
 
       lastResult.rows.forEach(row => {
-        const cells = lastResult.columns.map(col => {
-          const val = row[col];
+        const cells = lastResult.columns.map((_, i) => {
+          const val = row[i];
           if (val === null || val === undefined) return '""';
           const str = String(val).replace(/"/g, '""');
           return `"${str}"`;
