@@ -790,8 +790,9 @@
 
       result.rows.forEach(row => {
         html += '<tr>';
-        result.columns.forEach(col => {
-          const value = row[col];
+        // By position: two columns can have the same name.
+        result.columns.forEach((_, i) => {
+          const value = row[i];
           const display = value === null || value === undefined
             ? '<span class="null">NULL</span>'
             : escapeHtml(typeof value === 'object' ? JSON.stringify(value) : String(value));
@@ -810,7 +811,7 @@
     // instead of being shown as an unreadable single table cell.
     function extractSVG(result) {
       if (result.columns.length !== 1 || result.rows.length !== 1) return null;
-      const value = result.rows[0][result.columns[0]];
+      const value = result.rows[0][0];
       if (typeof value !== 'string') return null;
       const trimmed = value.trim();
       if (!trimmed.startsWith('<svg')) return null;
